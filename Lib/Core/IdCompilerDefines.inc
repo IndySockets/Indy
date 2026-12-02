@@ -1288,6 +1288,7 @@
   {$DEFINE HAS_CLASS_DESTRUCTOR}
   {$DEFINE HAS_DELAYLOAD}
   {$DEFINE HAS_TThread_NameThreadForDebugging}
+  {$DEFINE HAS_TThread_Finished}
   {$DEFINE DEPRECATED_TThread_SuspendResume}
   // Native(U)Int are finally ok to use now
   {$DEFINE HAS_NativeInt}
@@ -1595,6 +1596,7 @@
   {$ENDIF}
   {$IFDEF FPC_3_0_0_OR_ABOVE}
     {$DEFINE HAS_STATIC_TThread_Queue}
+    {$DEFINE HAS_TThread_Finished}
     {$DEFINE HAS_SetCodePage}
   {$ENDIF}
   {$IFDEF FPC_UNICODESTRINGS}
