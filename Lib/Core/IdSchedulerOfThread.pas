@@ -134,6 +134,9 @@ uses
   IdException, IdGlobal, IdScheduler,
   IdThread, IdTask, IdYarn;
 
+{ Delphi 7 nao tem TThread.Finished (patch fcl-for-delphi) }
+function ThreadFinished(AThread: TThread): Boolean;
+
 type
   TIdYarnOfThread = class(TIdYarn)
   protected
@@ -168,11 +171,23 @@ type
 
 implementation
 
+
 uses
   {$IFDEF KYLIXCOMPAT}
   Libc,
   {$ENDIF}
+  {$IFDEF VER150}Windows,{$ENDIF}
   IdResourceStringsCore, IdThreadSafe, IdExceptionCore, SysUtils;
+
+function ThreadFinished(AThread: TThread): Boolean;
+begin
+  {$IFDEF VER150}
+  Result := Windows.WaitForSingleObject(AThread.Handle, 0) = Windows.WAIT_OBJECT_0;
+  {$ELSE}
+  Result := AThread.Finished;
+  {$ENDIF}
+end;
+
 
 { TIdSchedulerOfThread }
 
@@ -227,7 +242,7 @@ begin
   // running left the Yarn in ActiveYarns for ever, and TerminateAllYarns() (so
   // TIdCustomTCPServer's shutdown) looped for ever. Free the Yarn here instead,
   // as for a thread that never started; ReleaseYarn() then frees the thread.
-  if (LThread <> nil) and (not LThread.Suspended) and (not LThread.Finished) then begin
+  if (LThread <> nil) and (not LThread.Suspended) and (not ThreadFinished(LThread)) then begin
     // Is still running and will free itself
     LThread.Stop;
     // Dont free the yarn. The thread frees it (IdThread.pas)

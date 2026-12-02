@@ -181,7 +181,7 @@ begin
     try
       // A Finished thread cannot run again, so never pool it: the next
       // connection given to it would hang. See TIdSchedulerOfThread.TerminateYarn().
-      if (LList.Count < PoolSize) and (not LThread.Terminated) and (not LThread.Finished) then begin
+      if (LList.Count < PoolSize) and (not LThread.Terminated) and (not ThreadFinished(LThread)) then begin
         LList.Add(LThread);
         Exit;
       end;
