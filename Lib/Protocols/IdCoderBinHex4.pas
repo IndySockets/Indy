@@ -334,6 +334,7 @@ begin
     //No data fork present, save the resource fork instead...
     // TODO: use one of the BytesTo...() functions here instead?
     LForkLength := (((((LOut[LN]*256)+LOut[LN+1])*256)+LOut[LN+2])*256)+LOut[LN+3];
+    Inc(LN, 2);             //The resource fork follows the empty data fork's CRC
   end;
   Inc(LN, 4);               //Go past the resource fork length
   Inc(LN, 2);               //CRC
