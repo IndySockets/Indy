@@ -163,7 +163,7 @@ uses
   SysUtils;
 
 type
-  TIdDecodeTable = array[1..127] of Byte;
+  TIdDecodeTable = array[0..255] of Byte;
 
   TIdEncoder3to4 = class(TIdEncoder)
   protected
