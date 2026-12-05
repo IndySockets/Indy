@@ -469,6 +469,16 @@ begin
   LCRC := LCRC div 256;
   LOut[LOffset+1] := LCRC;                    //CRC of data fork
   Inc(LOffset, 2);
+  //Expand any bare $90 to $90 $00
+  LN := 0;
+  while LN < Length(LOut) do begin
+    if LOut[LN] = $90 then begin
+      InsertByte(LOut, 0, LN+1);
+      Inc(LN);
+    end;
+    Inc(LN);
+  end;
+  LOffset := Length(LOut);
   //To prepare for the 3to4 encoder, make sure our block is a multiple of 3...
   LSSize := LOffset mod 3;
   if LSSize > 0 then begin
@@ -480,15 +490,6 @@ begin
   //Need to add a colon at the start & end of the block...
   InsertByte(LOut, 58, 0);
   AppendByte(LOut, 58);
-  //Expand any bare $90 to $90 $00
-  LN := 0;
-  while LN < Length(LOut) do begin
-    if LOut[LN] = $90 then begin
-      InsertByte(LOut, 0, LN+1);
-      Inc(LN);
-    end;
-    Inc(LN);
-  end;
 
   WriteStringToStream(ADestStream, GBinHex4IdentificationString + EOL);
 
