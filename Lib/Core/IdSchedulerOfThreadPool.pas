@@ -137,21 +137,24 @@ var
   LThread: TIdThreadWithTask;
   LList: TIdPoolList;
 begin
+  // Reap any previously finished non-pooled worker threads before acquiring.
+  ReapTerminatingThreads(False);
+
   LList := FThreadPool.LockList;
   try
-    if LList.Count > 0 then begin
+    if LList.Count > 0 then
+    begin
       LThread := {$IFDEF HAS_GENERICS_TList}LList.Items[0]{$ELSE}TIdThreadWithTask(LList.Items[0]){$ENDIF};
       LList.Delete(0);
-    end else begin
+    end
+    else
       LThread := nil;
-    end;
   finally
     FThreadPool.UnlockList;
   end;
 
-  if LThread = nil then begin
+  if LThread = nil then
     LThread := NewThread;
-  end;
 
   Result := NewYarn(LThread);
   ActiveYarns.Add(Result);
@@ -174,36 +177,27 @@ begin
   // inherited removes from ActiveYarns list
   inherited ReleaseYarn(AYarn);
 
-  if LThread <> nil then begin
+  if LThread <> nil then
+  begin
     // need to redeposit the thread in the pool or destroy it
     LThread.Yarn := nil; // Yarn is being destroyed, de-couple it from the thread
     LList := FThreadPool.LockList;
     try
       // A Finished thread cannot run again, so never pool it: the next
       // connection given to it would hang. See TIdSchedulerOfThread.TerminateYarn().
-      if (LList.Count < PoolSize) and (not LThread.Terminated) and (not LThread.Finished) then begin
+      if (LList.Count < PoolSize) and (not LThread.Terminated)
+        and (not LThread.Finished) then
+      begin
         LList.Add(LThread);
         Exit;
       end;
     finally
       FThreadPool.UnlockList;
     end;
-    LThread.Terminate;
-    // RLebeau - ReleaseYarn() can be called in the context of
-    // the yarn's thread (when TIdThread.Cleanup() destroys the
-    // yarn between connnections), so have to check which context
-    // we're in here so as not to deadlock the thread!
-    if IsCurrentThread(LThread) then begin
-      LThread.FreeOnTerminate := True;
-    end else begin
-      {$IFDEF DEPRECATED_TThread_SuspendResume}
-      LThread.Suspended := False;
-      {$ELSE}
-      LThread.Resume;
-      {$ENDIF}
-      LThread.WaitFor;
-      LThread.Free;
-    end;
+    // Thread was not returned to the pool (pool full, terminated, or finished);
+    // delegate teardown to TIdSchedulerOfThread.ReleaseThread so self-terminating
+    // threads are joined (WaitFor + Free) instead of detaching via FreeOnTerminate.
+    ReleaseThread(LThread);
   end;
 end;
 
@@ -212,14 +206,16 @@ var
   LThread: TIdThreadWithTask;
   LList: TIdPoolList;
 begin
-  // inherited will kill off ActiveYarns
+  // inherited will kill off ActiveYarns and join/free all terminating threads
   inherited TerminateAllYarns;
   // ThreadPool is nil if never Initted
-  if FThreadPool <> nil then begin
+  if FThreadPool <> nil then
+  begin
     // Now we have to kill off the pooled threads
     LList := FThreadPool.LockList;
     try
-      while LList.Count > 0 do begin
+      while LList.Count > 0 do
+      begin
         LThread := {$IFDEF HAS_GENERICS_TList}LList.Items[0]{$ELSE}TIdThreadWithTask(LList.Items[0]){$ENDIF};
         LList.Delete(0);
         LThread.Terminate;
@@ -244,13 +240,15 @@ begin
   inherited Init;
   Assert(FThreadPool<>nil);
 
-  if not IsDesignTime then begin
-    if PoolSize > 0 then begin
+  if not IsDesignTime then
+  begin
+    if PoolSize > 0 then
+    begin
       LList := FThreadPool.LockList;
       try
-        while LList.Count < PoolSize do begin
+        while LList.Count < PoolSize do
           LList.Add(NewThread);
-        end;
+
       finally
         FThreadPool.UnlockList;
       end;

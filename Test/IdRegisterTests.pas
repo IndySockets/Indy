@@ -22,6 +22,7 @@ uses
   IdTestSchedulerOfThreadPool,
   IdTestSimpleServer,
   IdTestSocketHandle,
+  IdTestTCPServerShutdown,
   IdTestThreadComponent,
 
   //protocols

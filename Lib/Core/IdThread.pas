@@ -284,6 +284,7 @@ type
     //
     procedure AfterRun; override;
     procedure BeforeRun; override;
+    procedure Cleanup; override;
     procedure Run; override;
     procedure DoException(AException: Exception); override;
     procedure SetTask(AValue: TIdTask);
@@ -459,8 +460,12 @@ begin
               AfterRun;
             end;
           except
-            Terminate;
-            raise;
+            on E: Exception do begin
+              Terminate;
+              FTerminatingExceptionClass := E.ClassType;
+              FTerminatingException := E.Message;
+              DoException(E);
+            end;
           end;
         finally
           Cleanup;
@@ -728,10 +733,21 @@ begin
   FTask.DoBeforeRun;
 end;
 
+procedure TIdThreadWithTask.Cleanup;
+begin
+  try
+    FreeAndNil(FTask);
+  finally
+    inherited Cleanup;
+  end;
+end;
+
 procedure TIdThreadWithTask.DoException(AException: Exception);
 begin
   inherited DoException(AException);
-  FTask.DoException(AException);
+  if Assigned(FTask) then begin
+    FTask.DoException(AException);
+  end;
 end;
 
 constructor TIdThreadWithTask.Create(ATask: TIdTask; const AName: string);
