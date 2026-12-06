@@ -240,8 +240,7 @@ begin
           wHour := IndyStrToInt(Fetch(LBuf, ':'), wHour); {do not localize}
           wMin := IndyStrToInt(Fetch(LBuf, ':'), wMin);   {do not localize}
         end;
-        LI.ModifiedDate := EncodeDate(wYear, wMonth, wDay);
-        LI.ModifiedDate := LI.ModifiedDate + EncodeTime(wHour, wMin, 0, 0);
+        LI.ModifiedDate := IndyEncodeDateTime(wYear, wMonth, wDay, wHour, wMin, 0, 0);
         //Note that I doubt a file name can start with a space in Novel/
         //Netware.  Some code I've seen strips those off.
         for NameStartPos := NameStartIdx to Strs.Count -1 do begin

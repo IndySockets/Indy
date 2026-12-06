@@ -521,8 +521,8 @@ end;
 function LocalTimeStampToDateTime(const ATimeStamp: TIdDateTimeStamp): TDateTime;
 begin
   ValidateTimeStamp(ATimeStamp);
-  Result := EncodeDate(ATimeStamp.Year, ATimeStamp.MonthOfYear, ATimeStamp.DayOfMonth) +
-            EncodeTime(ATimeStamp.HourOf24Day, ATimeStamp.MinuteOfHour, ATimeStamp.SecondOfMinute, ATimeStamp.Millisecond);
+  Result := IndyEncodeDateTime(ATimeStamp.Year, ATimeStamp.MonthOfYear, ATimeStamp.DayOfMonth,
+                               ATimeStamp.HourOf24Day, ATimeStamp.MinuteOfHour, ATimeStamp.SecondOfMinute, ATimeStamp.Millisecond);
 end;
 
 ///////////////////

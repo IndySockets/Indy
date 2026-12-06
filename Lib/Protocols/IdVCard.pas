@@ -1069,7 +1069,7 @@ var
   LTime: TIdISO8601TimeComps;
 begin
   if ParseISO8601DateTimeStamp(DateString, LDate, LTime) then begin
-    Result := EncodeDate(LDate.Year, LDate.Month, LDate.Day) + EncodeTime(LTime.Hour, LTime.Min, LTime.Sec, LTime.MSec);
+    Result := IndyEncodeDateTime(LDate.Year, LDate.Month, LDate.Day, LTime.Hour, LTime.Min, LTime.Sec, LTime.MSec);
   end else begin
     Result := 0.0;
   end;
@@ -1515,7 +1515,7 @@ var
 
     if IndyPos('TIMESTAMP', LAttribs) <> 0 then begin   {Do not Localize}
       if ParseISO8601DateTimeStamp(St, LDate, LTime) then begin
-        Result := EncodeDate(LDate.Year, LDate.Month, LDate.Day) + EncodeTime(LTime.Hour, LTime.Min, LTime.Sec, LTime.MSec);
+        Result := IndyEncodeDateTime(LDate.Year, LDate.Month, LDate.Day, LTime.Hour, LTime.Min, LTime.Sec, LTime.MSec);
         // TODO: use LTime.UTCOffset if available
       end;
     end
@@ -1525,14 +1525,18 @@ var
           Result := EncodeDate(LDate.Year, LDate.Month, LDate.Day);
         end;
         if (LTime.Hour <> 0) or (LTime.Min <> 0) or (LTime.Sec <> 0) or (LTime.MSec <> 0) then begin
-          Result := Result + EncodeTime(LTime.Hour, LTime.Min, LTime.Sec, LTime.MSec);
+          if Result >= 0 then begin
+            Result := Result + EncodeTime(LTime.Hour, LTime.Min, LTime.Sec, LTime.MSec);
+          end else begin
+            Result := Result - EncodeTime(LTime.Hour, LTime.Min, LTime.Sec, LTime.MSec);
+          end;
           // TODO: use LTime.UTCOffset if available
         end;
       end;
     end
     else if IndyPos('DATE-TIME', LAttribs) <> 0 then begin   {Do not Localize}
       if ParseISO8601DateTime(st, LDate, LTime) then begin
-        Result := EncodeDate(LDate.Year, LDate.Month, LDate.Day) + EncodeTime(LTime.Hour, LTime.Min, LTime.Sec, LTime.MSec);
+        Result := IndyEncodeDateTime(LDate.Year, LDate.Month, LDate.Day, LTime.Hour, LTime.Min, LTime.Sec, LTime.MSec);
         // TODO: use LTime.UTCOffset if available
       end;
     end
@@ -1552,7 +1556,11 @@ var
           Result := EncodeDate(LDate.Year, LDate.Month, LDate.Day);
         end;
         if (LTime.Hour <> 0) or (LTime.Min <> 0) or (LTime.Sec <> 0) or (LTime.MSec <> 0) then begin
-          Result := Result + EncodeTime(LTime.Hour, LTime.Min, LTime.Sec, LTime.MSec);
+          if Result >= 0 then begin
+            Result := Result + EncodeTime(LTime.Hour, LTime.Min, LTime.Sec, LTime.MSec);
+          end else begin
+            Result := Result - EncodeTime(LTime.Hour, LTime.Min, LTime.Sec, LTime.MSec);
+          end;
           // TODO: use LTime.UTCOffset if available
         end;
       end;

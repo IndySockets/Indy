@@ -442,7 +442,7 @@ begin
   if TimeStampString[16] <> ' ' then begin   {Do not Localize}
     Raise EInvalidSyslogMessage.CreateFmt(RSInvalidSyslogTimeStamp, [TimeStampString]);
   end;
-  Result := EncodeDate(AYear, AMonth, ADay) + EncodeTime(AHour, AMin, ASec, 0);
+  Result := IndyEncodeDateTime(AYear, AMonth, ADay, AHour, AMin, ASec, 0);
 end;
 
 procedure TIdSysLogMessage.ReadFromBytes(const ASrc: TIdBytes; const APeer : String);

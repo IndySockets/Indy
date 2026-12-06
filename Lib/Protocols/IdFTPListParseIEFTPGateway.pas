@@ -157,13 +157,10 @@ begin
     y := Y2Year(StrToInt(Copy(s[5],1,2)));
     m := StrToInt(Copy(s[5],3,2));
     d := StrToInt(Copy(s[5],5,2));
-    li.ModifiedDate := EncodeDate(y,m,d);
-
     h := StrToInt(Copy(s[6],1,2));
     mn := StrToInt(Copy(s[6],3,2));
     sec := StrToInt(Copy(s[6],5,2));
-    li.ModifiedDate := li.ModifiedDate + EncodeTime(h,mn,sec,0);
-
+    li.ModifiedDate := IndyEncodeDateTime(y,m,d,h,mn,sec,0);
     li.ModifiedAvail := True;
   finally
     FreeAndNil(s);

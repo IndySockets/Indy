@@ -233,8 +233,7 @@ begin
     wYear := IndyStrToInt(LTmp, wYear);
   end;
   LI.FileName := LBuf;
-  LI.ModifiedDate := EncodeDate(wYear, wMonth, wDay);
-  LI.ModifiedDate := LI.ModifiedDate + EncodeTime(wHour, wMin, wSec, 0);
+  LI.ModifiedDate := IndyEncodeDateTime(wYear, wMonth, wDay, wHour, wMin, wSec, 0);
   Result := True;
 end;
 
@@ -379,10 +378,9 @@ begin
   //  got the date
   StripPlus(LBuf);
   Fetch(LBuf, '-'); {do not localize}
-  LI.ModifiedDate := EncodeDate(LYear, LMonth, LDay);
   LHour := IndyStrToInt(Copy(LBuf, 1, 2), 0);
   LMin := IndyStrToInt(Copy(LBuf, 3, 2), 0);
-  LI.ModifiedDate := LI.ModifiedDate + EncodeTime(LHour, LMin, 0, 0);
+  LI.ModifiedDate := IndyEncodeDateTime(LYear, LMonth, LDay, LHour, LMin, 0, 0);
   Result := True;
 end;
 

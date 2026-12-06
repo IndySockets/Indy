@@ -722,9 +722,9 @@ begin
   if (wMonth = 2) and (wDay = 29) and (not IsLeapYear(wYear)) then
   begin
     {temporary workaround for Leap Year, February 29th. Encode with day - 1, but do NOT decrement wDay since this will give us the wrong day when we adjust/re-calculate the date later}
-    LI.ModifiedDate := EncodeDate(wYear, wMonth, wDay - 1) + EncodeTime(wHour, wMin, wSec, wMSec);
+    LI.ModifiedDate := IndyEncodeDateTime(wYear, wMonth, wDay - 1, wHour, wMin, wSec, wMSec);
   end else begin
-    LI.ModifiedDate := EncodeDate(wYear, wMonth, wDay) + EncodeTime(wHour, wMin, wSec, wMSec);
+    LI.ModifiedDate := IndyEncodeDateTime(wYear, wMonth, wDay, wHour, wMin, wSec, wMSec);
   end;
 
   {PATCH: If Indy incorrectly decremented the year then it will be almost a year behind.
@@ -752,9 +752,9 @@ begin
       if (wMonth = 2) and (wDay = 29) and (not IsLeapYear(wYear)) then
       begin
         {temporary workaround for Leap Year, February 29th. Encode with day - 1, but do NOT decrement wDay since this will give us the wrong day when we adjust/re-calculate the date later}
-        LI.ModifiedDate := EncodeDate(wYear, wMonth, wDay - 1) + EncodeTime(wHour, wMin, wSec, wMSec);
+        LI.ModifiedDate := IndyEncodeDateTime(wYear, wMonth, wDay - 1, wHour, wMin, wSec, wMSec);
       end else begin
-        LI.ModifiedDate := EncodeDate(wYear, wMonth, wDay) + EncodeTime(wHour, wMin, wSec, wMSec);
+        LI.ModifiedDate := IndyEncodeDateTime(wYear, wMonth, wDay, wHour, wMin, wSec, wMSec);
       end;
     end;
   end;

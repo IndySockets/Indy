@@ -1515,8 +1515,7 @@ begin
       LSec := IndyStrToInt(Copy(LBuffer, 13, 2), 0);
       Fetch(LBuffer, '.');
       LMSec := IndyStrToInt(LBuffer, 0);
-      Result := EncodeDate(LYear, LMonth, LDay);
-      Result := Result + EncodeTime(LHour, LMin, LSec, LMSec);
+      Result := IndyEncodeDateTime(LYear, LMonth, LDay, LHour, LMin, LSec, LMSec);
       if LOffset = '' then begin
         Result := LocalTimeToUTCTime(Result);
       end else begin

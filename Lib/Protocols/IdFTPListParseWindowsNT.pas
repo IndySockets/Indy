@@ -333,7 +333,11 @@ begin
     // Convert modified to date time
     try
       AItem.ModifiedDate := DateYYMMDD(Fetch(LModified));
-      AItem.ModifiedDate := AItem.ModifiedDate + TimeHHMMSS(LModified);
+      if AItem.ModifiedDate >= 0 then begin
+        AItem.ModifiedDate := AItem.ModifiedDate + TimeHHMMSS(LModified);
+      end else begin
+        AItem.ModifiedDate := AItem.ModifiedDate - TimeHHMMSS(LModified);
+      end;
     except
       AItem.ModifiedDate := 0.0;
     end;
@@ -349,7 +353,11 @@ begin
     // Convert modified to date time
     try
       AItem.ModifiedDate := DateMMDDYY(Fetch(LModified));
-      AItem.ModifiedDate := AItem.ModifiedDate + TimeHHMMSS(LModified);
+      if AItem.ModifiedDate >= 0 then begin
+        AItem.ModifiedDate := AItem.ModifiedDate + TimeHHMMSS(LModified);
+      end else begin
+        AItem.ModifiedDate := AItem.ModifiedDate - TimeHHMMSS(LModified);
+      end;
     except
       AItem.ModifiedDate := 0.0;
     end;
@@ -380,7 +388,11 @@ begin
     end else begin
       if not TextIsSame(LValue, 'AM') then begin
         if TextIsSame(LValue, 'PM') then begin
-          AItem.ModifiedDate := AItem.ModifiedDate + EncodeTime(12,0,0,0);
+          if AItem.ModifiedDate >= 0 then begin
+            AItem.ModifiedDate := AItem.ModifiedDate + EncodeTime(12,0,0,0);
+          end else begin
+            AItem.ModifiedDate := AItem.ModifiedDate - EncodeTime(12,0,0,0);
+          end;
         end else begin
           AItem.ItemType := ditFile;
           AItem.Size := IndyStrToInt64(LValue, 0);

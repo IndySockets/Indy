@@ -493,6 +493,7 @@ type
   function IntToBin(Value: UInt32): string;
   function IndyComputerName : String; // DotNet: see comments regarding GDotNetComputerName below
   function IndyCurrentYear : Integer;
+  function IndyEncodeDateTime(const AYear, AMonth, ADay, AHour, AMinute, ASecond, AMilliSecond: Word): TDateTime;
 
   function IndyStrToBool(const AString: String): Boolean;
   function IsDomain(const S: String): Boolean;
@@ -564,7 +565,7 @@ type
   function FindFirstNotOf(const AFind, AText: string; const ALength: Integer = -1; const AStartPos: Integer = 1): Integer;
   function TrimAllOf(const ATrim, AText: string): string;
   procedure ParseMetaHTTPEquiv(AStream: TStream; AHeaders : TStrings; var VCharSet: string);
-
+  
 type
   TIdEncodingNeededEvent = function(const ACharset: String): IIdTextEncoding;
 
@@ -739,6 +740,22 @@ begin
   {$ELSE}
   DecodeDate(Now, LYear, LMonth, LDay);
   Result := LYear;
+  {$ENDIF}
+end;
+
+function IndyEncodeDateTime(const AYear, AMonth, ADay, AHour, AMinute, ASecond, AMilliSecond: Word): TDateTime;
+{$IFDEF HAS_EncodeDateTime}
+  {$IFDEF USE_INLINE} inline; {$ENDIF}
+{$ENDIF}
+begin
+  {$IFDEF HAS_EncodeDateTime}
+  Result := EncodeDateTime(AYear, AMonth, ADay, AHour, AMinute, ASecond, AMilliSecond);
+  {$ELSE}
+  Result := EncodeDate(AYear, AMonth, ADay);
+  if Result >= 0 then begin
+    Result := Result + EncodeTime(AHour, AMinute, ASecond, AMilliSecond);
+  end else begin
+    Result := Result - EncodeTime(AHour, AMinute, ASecond, AMilliSecond);
   {$ENDIF}
 end;
 
@@ -1071,7 +1088,7 @@ var
     begin
       Result := ParseISO8601DateAndOrTime(Value, LDate, LTime);
       if Result then begin
-        VDateTime := EncodeDate(LDate.Year, LDate.Month, LDate.Day) + EncodeTime(LTime.Hour, LTime.Min, LTime.Sec, LTime.MSec);
+        VDateTime := IndyEncodeDateTime(LDate.Year, LDate.Month, LDate.Day, LTime.Hour, LTime.Min, LTime.Sec, LTime.MSec);
         Value := LTime.UTFOffset;
       end;
     end;
@@ -1160,7 +1177,7 @@ var
       end;
     end;
 
-    VDateTime := EncodeDate(Yr, Mo, Dt) + EncodeTime(Ho, Min, Sec, MSec);
+    VDateTime := IndyEncodeDateTime(Yr, Mo, Dt, Ho, Min, Sec, MSec);
     Value := Copy(S, Offset, MaxInt);
     Result := True;
   end;
@@ -1298,7 +1315,11 @@ begin
         end;
       end;
       {The date and time stamp returned}
-      VDateTime := VDateTime + EncodeTime(Ho, Min, Sec, MSec);
+      if VDateTime >= 0 then begin
+        VDateTime := VDateTime + EncodeTime(Ho, Min, Sec, MSec);
+      end else begin
+        VDateTime := VDateTime - EncodeTime(Ho, Min, Sec, MSec);
+      end;
     end;
     Value := TrimLeft(Value);
     Result := True;
@@ -1335,8 +1356,7 @@ begin
       LSec := IndyStrToInt(Copy(LBuffer,13,2),0);
       Fetch(LBuffer,'.');
       LMSec := IndyStrToInt(LBuffer,0);
-      Result := EncodeDate(LYear,LMonth,LDay);
-      Result := Result + EncodeTime(LHour,LMin,LSec,LMSec);
+      Result := IndyEncodeDateTime(LYear,LMonth,LDay,LHour,LMin,LSec,LMSec);
   end;
 end;
 
@@ -1934,8 +1954,8 @@ begin
   if stat(PAnsiChar(AnsiString(AFileName)), LRec) = 0 then
   begin
     gmtime_r(@LTime, LU);
-    Result := EncodeDate(LU.tm_year + 1900, LU.tm_mon + 1, LU.tm_mday) +
-              EncodeTime(LU.tm_hour, LU.tm_min, LU.tm_sec, 0);
+    Result := IndyEncodeDateTime(LU.tm_year + 1900, LU.tm_mon + 1, LU.tm_mday,
+                                 LU.tm_hour, LU.tm_min, LU.tm_sec, 0);
   end;
     {$ELSE}
       {$IFDEF USE_BASEUNIX}
@@ -3029,7 +3049,7 @@ begin
       raise Exception.Create('Invalid Cookie Date format'); // TODO: add a resource string
     end;
 
-    Result := EncodeDate(LYear, LMonth, LDayOfMonth) + EncodeTime(LHour, LMinute, LSecond, 0);
+    Result := IndyEncodeDateTime(LYear, LMonth, LDayOfMonth, LHour, LMinute, LSecond, 0);
     Result := UTCTimeToLocalTime(Result);
   except
     Result := 0.0;

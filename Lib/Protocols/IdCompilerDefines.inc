@@ -1145,6 +1145,7 @@
   {$DEFINE HAS_TryStrToInt64}
   {$DEFINE HAS_TryEncodeDate}
   {$DEFINE HAS_TryEncodeTime}
+  {$DEFINE HAS_EncodeDateTime}
   {$DEFINE HAS_ENUM_ELEMENT_VALUES}
   {$IFNDEF FPC}
     {$DEFINE HAS_IInterface}
