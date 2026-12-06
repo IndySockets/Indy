@@ -756,6 +756,7 @@ begin
     Result := Result + EncodeTime(AHour, AMinute, ASecond, AMilliSecond);
   end else begin
     Result := Result - EncodeTime(AHour, AMinute, ASecond, AMilliSecond);
+  end;
   {$ENDIF}
 end;
 
