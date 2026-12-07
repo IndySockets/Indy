@@ -289,19 +289,19 @@ begin
       if LRepetition = 0 then begin
         //90 is by itself, so just remove the 00
         //22 90 00 -> 22 90
-        RemoveBytes(LOut, LN+1, 1);
+        RemoveBytes(LOut, 1, LN+1);
         Inc(LN);  //Move past the $90
       end
       else if LRepetition = 1 then begin
         //Not allowed: 22 90 01 -> 22
         //Throw an exception or deal with it?  Deal with it.
-        RemoveBytes(LOut, LN, 2);
+        RemoveBytes(LOut, 2, LN);
       end
       else if LRepetition = 2 then begin
         //Not allowed: 22 90 02 -> 22 22
         //Throw an exception or deal with it?  Deal with it.
         LOut[LN] := LOut[LN-1];
-        RemoveBytes(LOut, LN+1, 1);
+        RemoveBytes(LOut, 1, LN+1);
         Inc(LN);
       end
       else if LRepetition = 3 then begin
