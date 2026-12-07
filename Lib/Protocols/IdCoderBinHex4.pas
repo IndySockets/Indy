@@ -421,7 +421,7 @@ begin
   LFileName := FFileName;
     {$ENDIF}
   {$ENDIF}
-  if Length(FFileName) > 255 then begin
+  if Length(LFileName) > 255 then begin
     SetLength(LFileName, 255);
   end;
   //Construct the header...
