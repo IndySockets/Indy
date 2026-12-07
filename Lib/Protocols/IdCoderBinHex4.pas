@@ -375,6 +375,9 @@ begin
       AddByteCRC(Result, ABlock[AOffset+LN]);
     end;
   end;
+  //Flush the CRC with 16 zero bits
+  AddByteCRC(Result, 0);
+  AddByteCRC(Result, 0);
 end;
 
 procedure TIdEncoderBinHex4.AddByteCRC(var ACRC: Word; AByte: Byte);
@@ -456,18 +459,16 @@ begin
   Inc(LOffset, 4);
   //Next comes the CRC for the header...
   LCRC := GetCRC(LOut, 0, LOffset);
-  LOut[LOffset] := LCRC mod 256;              //CRC of data fork
-  LCRC := LCRC div 256;
-  LOut[LOffset+1] := LCRC;                    //CRC of data fork
+  LOut[LOffset] := LCRC div 256;              //CRC of data fork
+  LOut[LOffset+1] := LCRC mod 256;            //CRC of data fork
   Inc(LOffset, 2);
   //Next comes the data fork (we will not be using the resource fork)...
   //Copy in the attachment...
   TIdStreamHelper.ReadBytes(ASrcStream, LOut, LSSize, LOffset);
   LCRC := GetCRC(LOut, LOffset, LSSize);
   Inc(LOffset, LSSize);
-  LOut[LOffset] := LCRC mod 256;              //CRC of data fork
-  LCRC := LCRC div 256;
-  LOut[LOffset+1] := LCRC;                    //CRC of data fork
+  LOut[LOffset] := LCRC div 256;              //CRC of data fork
+  LOut[LOffset+1] := LCRC mod 256;            //CRC of data fork
   Inc(LOffset, 2);
   //To prepare for the 3to4 encoder, make sure our block is a multiple of 3...
   LSSize := LOffset mod 3;
