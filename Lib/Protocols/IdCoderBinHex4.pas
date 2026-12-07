@@ -441,13 +441,13 @@ begin
   LOut[LOffset+1] := 0;                       //Flags
   Inc(LOffset, 2);
   LTemp := LSSize;
-  LOut[LOffset] := LTemp mod 256;             //Length of data fork
-  LTemp := LTemp div 256;
-  LOut[LOffset+1] := LTemp mod 256;           //Length of data fork
+  LOut[LOffset+3] := LTemp mod 256;           //Length of data fork
   LTemp := LTemp div 256;
   LOut[LOffset+2] := LTemp mod 256;           //Length of data fork
   LTemp := LTemp div 256;
-  LOut[LOffset+3] := LTemp;                   //Length of data fork
+  LOut[LOffset+1] := LTemp mod 256;           //Length of data fork
+  LTemp := LTemp div 256;
+  LOut[LOffset] := LTemp;                     //Length of data fork
   Inc(LOffset, 4);
   LOut[LOffset]   := 0;                       //Length of resource fork
   LOut[LOffset+1] := 0;                       //Length of resource fork
