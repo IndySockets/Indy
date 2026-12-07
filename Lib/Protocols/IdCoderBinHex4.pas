@@ -285,7 +285,13 @@ begin
   LN := 0;
   while LN < Length(LOut) do begin
     if LOut[LN] = $90 then begin
+      if LN = Length(LOut)-1 then begin
+        raise EIdException.Create('Block passed to TIdDecoderBinHex4.Decode is malformed');    {Do not Localize}
+      end;
       LRepetition := LOut[LN+1];
+      if (LN = 0) and (LRepetition > 1) then begin
+        raise EIdException.Create('Block passed to TIdDecoderBinHex4.Decode is malformed');    {Do not Localize}
+      end;
       if LRepetition = 0 then begin
         //90 is by itself, so just remove the 00
         //22 90 00 -> 22 90
@@ -325,6 +331,9 @@ begin
 
   //We are not finished yet.  Strip off the header, by calculating the offset
   //of the start of the attachment and it's length.
+  if (Length(LOut) = 0) or (Length(LOut) < 1 + LOut[0] + 1 + 4 + 4 + 2 + 4 + 4 + 2) then begin
+    raise EIdException.Create('Block passed to TIdDecoderBinHex4.Decode is malformed');    {Do not Localize}
+  end;
   LN := 1 + LOut[0];        //Length byte + length of filename
   Inc(LN, 1 + 4 + 4 + 2);   //Version, type, creator, flags
   // TODO: use one of the BytesTo...() functions here instead?
@@ -337,6 +346,9 @@ begin
   end;
   Inc(LN, 4);               //Go past the resource fork length
   Inc(LN, 2);               //CRC
+  if (LForkLength < 0) or (LForkLength > Length(LOut) - LN) then begin
+    raise EIdException.Create('Block passed to TIdDecoderBinHex4.Decode is malformed');    {Do not Localize}
+  end;
 
   //At this point, LOut[LN] points to the actual data (the data fork, if there
   //is one, or else the resource fork if there is no data fork).
