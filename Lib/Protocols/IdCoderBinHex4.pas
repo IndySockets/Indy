@@ -315,7 +315,7 @@ begin
         //22 90 04 -> 22 22 22 22
         LOut[LN] := LOut[LN-1];
         LOut[LN+1] := LOut[LN-1];
-        ExpandBytes(LOut, LN+2, LRepetition-2, LOut[LN-1]);
+        ExpandBytes(LOut, LN+2, LRepetition-3, LOut[LN-1]);
         Inc(LN, LRepetition-1);
       end;
     end else begin
