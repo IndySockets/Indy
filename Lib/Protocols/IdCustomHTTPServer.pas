@@ -1221,7 +1221,7 @@ var
         if I > 0 then begin
           S := Copy(S, 1, I - 1);
         end;
-        Size := IndyStrToStreamSize('$' + Trim(S), 0); {do not localize}
+        Size := IndyStrToStreamSize('$' + Trim(S), -1); {do not localize}
         if Size < 0 then begin
           LResponseInfo.ResponseNo := 400; // bad request
           LResponseInfo.CloseConnection := True;
