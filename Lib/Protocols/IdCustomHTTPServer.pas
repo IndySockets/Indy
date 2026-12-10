@@ -612,7 +612,7 @@ end;
 function GetRandomString(NumChar: UInt32): string;
 const
   CharMap = 'qwertzuiopasdfghjklyxcvbnmQWERTZUIOPASDFGHJKLYXCVBNM1234567890';    {Do not Localize}
-  MaxChar: UInt32 = Length(CharMap) - 1;
+  MaxChar: UInt32 = Length(CharMap);
 var
   i: integer;
   {$IFDEF STRING_IS_IMMUTABLE}
@@ -1185,7 +1185,8 @@ var
 
   function PreparePostStream: Boolean;
   var
-    I, Size: Integer;
+    I: Integer;
+    Size: TIdStreamSize;
     S: String;
     LIOHandler: TIdIOHandler;
   begin
@@ -1220,7 +1221,13 @@ var
         if I > 0 then begin
           S := Copy(S, 1, I - 1);
         end;
-        Size := IndyStrToInt('$' + Trim(S), 0);      {do not localize}
+        Size := IndyStrToStreamSize('$' + Trim(S), 0); {do not localize}
+        if Size < 0 then begin
+          LResponseInfo.ResponseNo := 400; // bad request
+          LResponseInfo.CloseConnection := True;
+          LResponseInfo.WriteHeader;
+          Exit;
+        end;
         if Size = 0 then begin
           Break;
         end;
@@ -2430,26 +2437,24 @@ function TIdHTTPDefaultSessionList.CreateUniqueSession(
 var
   SessionID: String;
 begin
-  SessionID := GetRandomString(15);
-  // TODO: shouldn't this lock the SessionList before entering the
-  // loop to prevent race conditions across multiple threads?
-  {SessionList.LockList;
-  try}
+  SessionList.LockList;
+  try
+    SessionID := GetRandomString(15);
     while GetSession(SessionID, RemoteIP) <> nil do
     begin
       SessionID := GetRandomString(15);
-    end;    // while
+    end;
     Result := CreateSession(RemoteIP, SessionID);
-  {finally
+  finally
     SessionList.UnlockList;
-  end;}
+  end;
 end;
 
 destructor TIdHTTPDefaultSessionList.Destroy;
 begin
   Clear;
   FreeAndNil(FSessionList);
-  inherited destroy;
+  inherited Destroy;
 end;
 
 function TIdHTTPDefaultSessionList.GetSession(const SessionID, RemoteIP: string): TIdHTTPSession;
@@ -2466,7 +2471,8 @@ begin
     begin
       LSession := TIdHTTPSession(LSessionList[i]);
       // the stale sessions check has been removed... the cleanup thread should suffice plenty
-      if Assigned(LSession) and TextIsSame(LSession.FSessionID, SessionID) and ((Length(RemoteIP) = 0) or TextIsSame(LSession.RemoteHost, RemoteIP)) then
+      if Assigned(LSession) and (LSession.SessionID = SessionID) and
+        ((Length(RemoteIP) = 0) or TextIsSame(LSession.RemoteHost, RemoteIP)) then
       begin
         // Session found
         // TODO: use a timer to signal when the session becomes stale, instead of
