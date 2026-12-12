@@ -309,7 +309,7 @@ var
   s : String;
 begin
   {we specify a space so that starts a folded line}
-  s := IndyWrapText(AString, EOL+' ', LWS+',', FFoldLinesLength);    {Do not Localize}
+  s := IndyWrapText(AString, EOL+' ', LWS, FFoldLinesLength);    {Do not Localize}
   if s <> '' then begin
     ALines.BeginUpdate;
     try
