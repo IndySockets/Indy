@@ -159,6 +159,7 @@ interface
 //
 
 {$UNDEF PLATFORM_CLEANUP_NEEDED}
+{$UNDEF TIdThread_OVERRIDE_DoTerminate}
 
 {$IFDEF DCC}
   {$IFNDEF VCL_XE6_OR_ABOVE}
@@ -171,6 +172,13 @@ interface
   {$ENDIF}
 {$ELSE}
 // TODO: Does this need to be applied to FreePascal?
+{$ENDIF}
+
+{$IFDEF PLATFORM_CLEANUP_NEEDED}
+  {$DEFINE TIdThread_OVERRIDE_DoTerminate}
+{$ENDIF}
+{$IFNDEF HAS_TThread_Finished}
+  {$DEFINE TIdThread_OVERRIDE_DoTerminate}
 {$ENDIF}
 
 uses
@@ -217,6 +225,9 @@ type
     FTerminatingException: String;
     FTerminatingExceptionClass: TClass;
     FYarn: TIdYarn;
+    {$IFNDEF HAS_TThread_Finished}
+    FFinished: Boolean;
+    {$ENDIF}
     //
     FOnException: TIdExceptionThreadEvent;
     FOnStopped: TIdNotifyThreadEvent;
@@ -234,7 +245,7 @@ type
     procedure DoException(AException: Exception); virtual;
     procedure DoStopped; virtual;
     procedure Execute; override;
-    {$IFDEF PLATFORM_CLEANUP_NEEDED}
+    {$IFDEF TIdThread_OVERRIDE_DoTerminate}
     procedure DoTerminate; override;
     {$ENDIF}
     function GetStopped: Boolean;
@@ -263,6 +274,9 @@ type
     {$ENDIF}
     property Loop: Boolean read FLoop write FLoop;
     property Name: string read FName write FName;
+    {$IFNDEF HAS_TThread_Finished}
+    property Finished: Boolean read FFinished;
+    {$ENDIF}
     property ReturnValue;
     property StopMode: TIdThreadStopMode read FStopMode write FStopMode;
     property Stopped: Boolean read GetStopped;
@@ -479,24 +493,31 @@ begin
   end;
 end;
 
-{$IFDEF PLATFORM_CLEANUP_NEEDED}
+{$IFDEF TIdThread_OVERRIDE_DoTerminate}
 procedure TIdThread.DoTerminate;
-{$IFDEF ANDROID}
+{$IFDEF PLATFORM_CLEANUP_NEEDED}
+  {$IFDEF ANDROID}
 var
   PActivity: PANativeActivity;
+  {$ENDIF}
 {$ENDIF}
 begin
   try
     inherited;
   finally
-    {$IFDEF MACOS}
+    {$IFNDEF HAS_TThread_Finished}
+    FFinished := True;
+    {$ENDIF}
+    {$IFDEF PLATFORM_CLEANUP_NEEDED}
+      {$IFDEF MACOS}
     // Last thing to do in thread is to drain the pool
     objc_msgSend(FObjCPool, sel_getUid('drain')); {do not localize}
-    {$ENDIF}
-    {$IFDEF ANDROID}
+      {$ENDIF}
+      {$IFDEF ANDROID}
     // Detach the NativeActivity virtual machine to ensure the proper release of JNI contexts attached to the current thread
     PActivity := PANativeActivity(System.DelphiActivity);
     PActivity^.vm^.DetachCurrentThread(PActivity^.vm);
+      {$ENDIF}
     {$ENDIF}
   end;
 end;
