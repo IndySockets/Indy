@@ -275,7 +275,6 @@ type
     property Loop: Boolean read FLoop write FLoop;
     property Name: string read FName write FName;
     {$IFNDEF HAS_TThread_Finished}
-    // TThread.Finished is not available in this compiler version
     property Finished: Boolean read FFinished;
     {$ENDIF}
     property ReturnValue;
@@ -496,9 +495,11 @@ end;
 
 {$IFDEF TIdThread_OVERRIDE_DoTerminate}
 procedure TIdThread.DoTerminate;
-{$IFDEF ANDROID}
+{$IFDEF PLATFORM_CLEANUP_NEEDED}
+  {$IFDEF ANDROID}
 var
   PActivity: PANativeActivity;
+  {$ENDIF}
 {$ENDIF}
 begin
   try
@@ -507,14 +508,16 @@ begin
     {$IFNDEF HAS_TThread_Finished}
     FFinished := True;
     {$ENDIF}
-    {$IFDEF MACOS}
+    {$IFDEF PLATFORM_CLEANUP_NEEDED}
+      {$IFDEF MACOS}
     // Last thing to do in thread is to drain the pool
     objc_msgSend(FObjCPool, sel_getUid('drain')); {do not localize}
-    {$ENDIF}
-    {$IFDEF ANDROID}
+      {$ENDIF}
+      {$IFDEF ANDROID}
     // Detach the NativeActivity virtual machine to ensure the proper release of JNI contexts attached to the current thread
     PActivity := PANativeActivity(System.DelphiActivity);
     PActivity^.vm^.DetachCurrentThread(PActivity^.vm);
+      {$ENDIF}
     {$ENDIF}
   end;
 end;
