@@ -149,8 +149,9 @@ end;
 
 destructor TIdContext.Destroy;
 begin
-  if Assigned(FContextList) then begin
+  if BeforeRunDone and Assigned(FContextList) then begin
     FContextList.Remove(Self);
+    FContextList := nil;
   end;
 
   if FOwnsConnection then begin
@@ -190,12 +191,15 @@ end;
 
 procedure TIdContext.AfterRun;
 begin
-  if Assigned(OnAfterRun) then begin
-    OnAfterRun(Self);
-  end;
-
-  if FContextList <> nil then begin
-    FContextList.Remove(Self);
+  try
+    if Assigned(OnAfterRun) then begin
+      OnAfterRun(Self);
+    end;
+  finally
+    if FContextList <> nil then begin
+      FContextList.Remove(Self);
+      FContextList := nil;
+    end;
   end;
 end;
 

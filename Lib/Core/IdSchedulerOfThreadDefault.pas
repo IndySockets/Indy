@@ -86,6 +86,8 @@ uses
 
 function TIdSchedulerOfThreadDefault.AcquireYarn: TIdYarn;
 begin
+  // Reap any previously finished worker threads before creating a new one.
+  ReapTerminatingThreads(False);
   Result := NewYarn(NewThread);
   ActiveYarns.Add(Result);
 end;
@@ -110,25 +112,12 @@ begin
   // inherited removes from ActiveYarns list
   inherited ReleaseYarn(AYarn);
 
-  if LThread <> nil then begin
-    // need to destroy the thread
-    LThread.Yarn := nil; // Yarn is being destroyed, de-couple it from the thread
-    LThread.Terminate;
-    // RLebeau - ReleaseYarn() can be called in the context of
-    // the yarn's thread (when TIdThread.Cleanup() destroys the
-    // yarn between connnections), so have to check which context
-    // we're in here so as not to deadlock the thread!
-    if IsCurrentThread(LThread) then begin
-      LThread.FreeOnTerminate := True;
-    end else begin
-      {$IFDEF DEPRECATED_TThread_SuspendResume}
-      LThread.Suspended := False;
-      {$ELSE}
-      LThread.Resume;
-      {$ENDIF}
-      LThread.WaitFor;
-      LThread.Free;
-    end;
+  if LThread <> nil then
+  begin
+    // Delegate thread teardown to TIdSchedulerOfThread.ReleaseThread so
+    // self-terminating threads are tracked in FTerminatingThreads and joined
+    // (WaitFor + Free) instead of detaching via FreeOnTerminate := True.
+    ReleaseThread(LThread);
   end;
 end;
 

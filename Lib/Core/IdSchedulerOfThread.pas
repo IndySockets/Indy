@@ -131,10 +131,21 @@ interface
 
 uses
   Classes,
+  {$IFDEF HAS_UNIT_Generics_Collections}
+  System.Generics.Collections,
+  {$ENDIF}
   IdException, IdGlobal, IdScheduler,
   IdThread, IdTask, IdYarn;
 
 type
+  {$IFDEF HAS_GENERICS_TThreadList}
+  TIdTerminatingThreadList = TThreadList<TIdThreadWithTask>;
+  TIdTerminatingList = TList<TIdThreadWithTask>;
+  {$ELSE}
+  TIdTerminatingThreadList = TThreadList;
+  TIdTerminatingList = TList;
+  {$ENDIF}
+
   TIdYarnOfThread = class(TIdYarn)
   protected
     // TODO: should these be [Weak] on ARC systems?
@@ -152,14 +163,21 @@ type
     FMaxThreads: Integer;
     FThreadPriority: TIdThreadPriority;
     FThreadClass: TIdThreadWithTaskClass;
+    // Tracks worker threads that released their own yarn (IsCurrentThread = True)
+    // with FreeOnTerminate = False so they can be deterministically joined
+    // (WaitFor + Free) during normal reaping and server shutdown.
+    FTerminatingThreads: TIdTerminatingThreadList;
     //
     procedure InitComponent; override;
+    procedure ReapTerminatingThreads(AWaitAll: Boolean);
+    procedure ReleaseThread(AThread: TIdThreadWithTask);
   public
     destructor Destroy; override;
     function NewThread: TIdThreadWithTask; virtual;
     function NewYarn(AThread: TIdThreadWithTask = nil): TIdYarnOfThread;
     procedure StartYarn(AYarn: TIdYarn; ATask: TIdTask); override;
     procedure TerminateYarn(AYarn: TIdYarn); override;
+    procedure TerminateAllYarns; override;
     property ThreadClass: TIdThreadWithTaskClass read FThreadClass write FThreadClass;
   published
     property MaxThreads: Integer read FMaxThreads write FMaxThreads;
@@ -179,6 +197,7 @@ uses
 destructor TIdSchedulerOfThread.Destroy;
 begin
   TerminateAllYarns;
+  FreeAndNil(FTerminatingThreads);
   inherited Destroy;
 end;
 
@@ -194,20 +213,19 @@ end;
 function TIdSchedulerOfThread.NewThread: TIdThreadWithTask;
 begin
   Assert(FThreadClass<>nil);
-  if (FMaxThreads <> 0) and (not ActiveYarns.IsCountLessThan(FMaxThreads + 1)) then begin
+  if (FMaxThreads <> 0) and (not ActiveYarns.IsCountLessThan(FMaxThreads + 1)) then
     raise EIdSchedulerMaxThreadsExceeded.Create(RSchedMaxThreadEx);
-  end;
+
   Result := FThreadClass.Create(nil, IndyFormat('%s User', [Name])); {do not localize}
-  if ThreadPriority <> tpNormal then begin
+  if ThreadPriority <> tpNormal then
     IndySetThreadPriority(Result, ThreadPriority);
-  end;
 end;
 
 function TIdSchedulerOfThread.NewYarn(AThread: TIdThreadWithTask): TIdYarnOfThread;
 begin
-  if not Assigned(AThread) then begin
+  if not Assigned(AThread) then
     raise EIdException.Create(RSThreadSchedulerThreadRequired); // TODO: create a new Exception class for this
-  end;
+
   // Create Yarn
   Result := TIdYarnOfThread.Create(Self, AThread);
 end;
@@ -231,7 +249,8 @@ begin
     // Is still running and will free itself
     LThread.Stop;
     // Dont free the yarn. The thread frees it (IdThread.pas)
-  end else
+  end
+  else
   begin
     // If suspended, was created but never started
     // ie waiting on connection accept.
@@ -244,12 +263,118 @@ begin
   end;
 end;
 
+procedure TIdSchedulerOfThread.TerminateAllYarns;
+begin
+  inherited TerminateAllYarns;
+  // Wait for and free all self-terminating worker threads that were moved to
+  // FTerminatingThreads instead of using FreeOnTerminate := True, guaranteeing
+  // full OS thread exit and RTL cleanup before server shutdown returns.
+  ReapTerminatingThreads(True);
+end;
+
+
+procedure TIdSchedulerOfThread.ReapTerminatingThreads(AWaitAll: Boolean);
+var
+  I: Integer;
+  LList: TIdTerminatingList;
+  LToFree: TIdTerminatingList;
+  LThread: TIdThreadWithTask;
+begin
+  if FTerminatingThreads = nil then
+    Exit;
+
+  // May be called concurrently from multiple threads: listener thread(s) via
+  // AcquireYarn(False), worker threads via ReleaseThread(False), and the
+  // shutdown thread via TerminateAllYarns(True).
+  // Thread safety relies on:
+  //   1. LToFree being local to each call,
+  //   2. atomically removing each claimed thread from FTerminatingThreads while
+  //      holding its lock so no two callers can join/free the same thread, and
+  //   3. performing WaitFor and Free strictly outside the lock to prevent
+  //      lock-order deadlocks.
+  // Note: In TIdCustomTCPServer.Shutdown, StopListening joins all listener
+  // threads before TerminateAllYarns runs, so no AcquireYarn caller can still
+  // be mid-Free when TerminateAllYarns(True) sees FTerminatingThreads empty.
+  LToFree := TIdTerminatingList.Create;
+  try
+    repeat
+      LToFree.Clear;
+      LList := FTerminatingThreads.LockList;
+      try
+        for I := LList.Count - 1 downto 0 do
+        begin
+          LThread := {$IFDEF HAS_GENERICS_TList}LList.Items[I]{$ELSE}TIdThreadWithTask(LList.Items[I]){$ENDIF};
+          // Never call WaitFor on the currently executing thread.
+          if (not IsCurrentThread(LThread)) and (AWaitAll or LThread.Finished) then
+          begin
+            LToFree.Add(LThread);
+            LList.Delete(I);
+          end;
+        end;
+      finally
+        FTerminatingThreads.UnlockList;
+      end;
+
+      for I := 0 to LToFree.Count - 1 do
+      begin
+        LThread := {$IFDEF HAS_GENERICS_TList}LToFree.Items[I]{$ELSE}TIdThreadWithTask(LToFree.Items[I]){$ENDIF};
+        LThread.WaitFor;
+        LThread.Free;
+      end;
+    until (not AWaitAll) or (LToFree.Count = 0);
+  finally
+    LToFree.Free;
+  end;
+end;
+
+procedure TIdSchedulerOfThread.ReleaseThread(AThread: TIdThreadWithTask);
+begin
+  if AThread = nil then
+    Exit;
+
+  AThread.Yarn := nil; // Yarn is being destroyed, de-couple it from the thread
+  AThread.Terminate;
+
+  // ReleaseYarn() can run in the context of the yarn's own worker thread (when
+  // TIdThread.Cleanup() destroys FYarn). A thread cannot WaitFor itself, and
+  // setting FreeOnTerminate := True allows the worker thread to outlive
+  // TerminateAllYarns() and TIdCustomTCPServer.Destroy(). Instead, keep
+  // FreeOnTerminate := False and track the thread in FTerminatingThreads while
+  // ActiveYarns is still locked so it can be deterministically joined and freed
+  // during normal reaping and shutdown.
+  if IsCurrentThread(AThread) then
+  begin
+    if FTerminatingThreads <> nil then
+    begin
+      FTerminatingThreads.Add(AThread);
+      // Promptly reap previously finished threads so long-running servers do
+      // not accumulate unjoined OS threads after connection bursts.
+      ReapTerminatingThreads(False);
+    end
+    else
+    begin
+      AThread.FreeOnTerminate := True;
+    end;
+  end
+  else
+  begin
+    {$IFDEF DEPRECATED_TThread_SuspendResume}
+    AThread.Suspended := False;
+    {$ELSE}
+    AThread.Resume;
+    {$ENDIF}
+    AThread.WaitFor;
+    AThread.Free;
+  end;
+end;
+
 procedure TIdSchedulerOfThread.InitComponent;
 begin
   inherited InitComponent;
   FThreadPriority := tpNormal;
   FMaxThreads := 0;
   FThreadClass := TIdThreadWithTask;
+  FTerminatingThreads := TIdTerminatingThreadList.Create;
 end;
 
 { TIdYarnOfThread }
