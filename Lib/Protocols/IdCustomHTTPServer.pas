@@ -1149,9 +1149,11 @@ var
     // request does not include a 'Host' header
     S := LRequestInfo.RawHeaders.Values['Host'];
     if Length(S) = 0 then begin
+      Result := False;
       LResponseInfo.ResponseNo := 400;
       LResponseInfo.CloseConnection := True;
       LResponseInfo.WriteHeader;
+      LResponseInfo.WriteContent;
       Exit;
     end;
 
