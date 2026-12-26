@@ -501,10 +501,11 @@ begin
   DecodeDate(ADateTime, Year, Month, Day);
   DecodeTime(ADateTime, Hour, Minute, Second, MSec);
   Result := TIdDateTimeStamp.Create;
+  // Zero() sets the date to day 1 of year 1, not to 0, so account for that here
   Result.Zero;
-  Result.AddYears(Year);
-  Result.AddMonths(Month);
-  Result.AddDays(Day);
+  Result.AddYears(Year - 1);
+  Result.AddMonths(Month - 1);
+  Result.AddDays(Day - 1);
   Result.AddHours(Hour);
   Result.AddMinutes(Minute);
   Result.AddSeconds(Second);
