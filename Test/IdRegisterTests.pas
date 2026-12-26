@@ -25,6 +25,7 @@ uses
   IdTestThreadComponent,
 
   //protocols
+  IdTestAuthentication,
   IdTestGlobalProtocols,
   IdTestCoder3to4,
   IdTestCoderHeader,
