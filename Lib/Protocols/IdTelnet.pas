@@ -628,8 +628,8 @@ begin
           case b of
             TNO_ECHO:
               begin
-                DoTelnetCommand(tncEcho);
-                //DoStatus('ECHO');    {Do not Localize}
+                DoTelnetCommand(tncLocalEcho);
+                //DoStatus('LOCALECHO');    {Do not Localize}
                 Reply := TNC_WONT;
               end;
             else
@@ -645,7 +645,7 @@ begin
             TNO_ECHO:
               begin
                 Reply := TNC_WILL;
-                DoTelnetCommand(tncLocalEcho);
+                DoTelnetCommand(tncEcho);
               end;
 
             TNO_TERMTYPE:
