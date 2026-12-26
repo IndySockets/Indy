@@ -165,6 +165,7 @@ type
   end;
 
   EIdCanNotCreateMessagePart = class(EIdMessageException);
+  EIdMessagePartInvalidParent = class(EIdMessageException);
 
 implementation
 
