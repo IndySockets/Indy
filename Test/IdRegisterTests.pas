@@ -32,6 +32,7 @@ uses
   IdTestCoderUUE,
   IdTestCoderQuotedPrintable,
   IdTestCookie,
+  IdTestDateTimeStamp,
   IdTestFtpServer,
   IdTestHttp,
   IdTestIMAP4,
