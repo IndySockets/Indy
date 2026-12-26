@@ -290,6 +290,12 @@ function TIdBasicAuthentication.Authentication: String;
 var
   LEncoder: TIdEncoderMIME;
 begin
+  // don't send credentials if there are none to send.  Either value may be
+  // blank by itself, as some servers only require a username or a password...
+  if (Username = '') and (Password = '') then begin
+    Result := '';
+    Exit;
+  end;
   LEncoder := TIdEncoderMIME.Create;
   try
     Result := 'Basic ' + LEncoder.Encode(Username + ':' + Password, CharsetToEncoding(FCharset)); {do not localize}
