@@ -1148,8 +1148,8 @@ var
     // MUST report a 400 (Bad Request) error if an HTTP/1.1
     // request does not include a 'Host' header
     S := LRequestInfo.RawHeaders.Values['Host'];
-    if Length(S) = 0 then begin
-      Result := False;
+    Result := Length(S) > 0;
+    if not Result then begin
       LResponseInfo.ResponseNo := 400;
       LResponseInfo.CloseConnection := True;
       LResponseInfo.WriteHeader;
