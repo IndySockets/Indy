@@ -483,7 +483,7 @@ uses
   IdCoderBinHex4,
   IdCoderHeader, IdHeaderCoderBase, IdMessageCoder, IdComponent, IdException,
   IdResourceStringsProtocols, IdTCPConnection, IdTCPStream, IdIOHandler,
-  IdAttachment, IdText,
+  IdAttachment, IdMessageParts, IdText,
   SysUtils;
 
 const
@@ -1367,6 +1367,11 @@ begin
           //Not a multipart header, see if it is a part change...
           if not AMsg.IsMsgSinglePartMime then begin
             while AMsg.MessageParts.Items[i].ParentPart <> AMsg.MIMEBoundary.ParentPart do begin
+              // if there are no boundaries left, the parent is not open, so avoid an endless loop
+              if AMsg.MIMEBoundary.Count = 0 then begin
+                raise EIdMessagePartInvalidParent.CreateFmt(RSMsgClientInvalidParentPart,
+                  [i, AMsg.MessageParts.Items[i].ParentPart]);
+              end;
               IOHandler.WriteLn('--' + LBoundary + '--');  {do not localize}
               IOHandler.WriteLn;
               AMsg.MIMEBoundary.Pop;  //This also pops AMsg.MIMEBoundary.ParentPart

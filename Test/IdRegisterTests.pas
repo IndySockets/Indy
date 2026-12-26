@@ -41,6 +41,7 @@ uses
   IdTestHMACSHA1,
   IdTestMessage,
   IdTestMessageCoderMime,
+  IdTestMessageParts,
   IdTestSMTPServer,
   IdTestHttpServer,
   IdTestTrivialFTP,
