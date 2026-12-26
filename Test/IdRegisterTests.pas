@@ -32,6 +32,7 @@ uses
   IdTestCoderUUE,
   IdTestCoderQuotedPrintable,
   IdTestCookie,
+  IdTestEMailAddress,
   IdTestFtpServer,
   IdTestHttp,
   IdTestIMAP4,
