@@ -386,6 +386,95 @@ begin
   end;
 end;
 
+// Returns the position of the quote that ends a quoted name, or a quoted username
+// if AInAddress is True. AText starts after the opening quote. Returns 0 if there
+// is no quote.
+function FindClosingQuote(const AText: string; const AInAddress: Boolean): Integer;
+var
+  I, LNext, LLastQuote: Integer;
+
+  // skips whitespace and (nested) comments
+  function SkipCFWS(APos: Integer): Integer;
+  var
+    LDepth: Integer;
+  begin
+    LDepth := 0;
+    while APos <= Length(AText) do begin
+      case AText[APos] of
+        ' ', TAB: ; {do not localize}
+        '(': Inc(LDepth); {do not localize}
+        ')': {do not localize}
+          begin
+            if LDepth = 0 then begin
+              Break;
+            end;
+            Dec(LDepth);
+          end;
+        '\': {do not localize}
+          begin
+            if LDepth = 0 then begin
+              Break;
+            end;
+            Inc(APos);
+          end;
+      else
+        if LDepth = 0 then begin
+          Break;
+        end;
+      end;
+      Inc(APos);
+    end;
+    Result := APos;
+  end;
+
+begin
+  LLastQuote := 0;
+  I := 1;
+  while I <= Length(AText) do begin
+    if AText[I] = '\' then begin {do not localize}
+      Inc(I);
+    end
+    else if AText[I] = '"' then begin {do not localize}
+      LLastQuote := I;
+      LNext := SkipCFWS(I + 1);
+      if LNext <= Length(AText) then begin
+        if AInAddress then begin
+          if AText[LNext] = '@' then begin {do not localize}
+            Result := I;
+            Exit;
+          end;
+        end
+        else if AText[LNext] = '<' then begin {do not localize}
+          Result := I;
+          Exit;
+        end;
+      end;
+    end;
+    Inc(I);
+  end;
+  // Not well-formed, or the old-style format: "Name" name@domain.example
+  Result := LLastQuote;
+  if Result = 0 then begin
+    Result := LastDelimiter('"', AText); {do not localize}
+  end;
+end;
+
+// Only \" and \\ are unescaped, as GetText() does not escape anything else, and some
+// senders do not escape the backslash in names like "DOMAIN\user".
+function UnescapeQuoted(const AText: string): string;
+var
+  I: Integer;
+begin
+  Result := AText;
+  I := 1;
+  while I < Length(Result) do begin
+    if (Result[I] = '\') and ((Result[I+1] = '"') or (Result[I+1] = '\')) then begin {do not localize}
+      IdDelete(Result, I, 1);
+    end;
+    Inc(I);
+  end;
+end;
+
 procedure TIdEMailAddressItem.SetText(AText: string);
 var
   nFirst,
@@ -466,9 +555,9 @@ begin
           begin
             if bAddressInLT then
             begin
-              FAddress := FAddress + Trim(Copy(AText, 1, nFirst - 1));
+              FAddress := FAddress + UnescapeQuoted(Trim(Copy(AText, 1, nFirst - 1)));
             end else begin
-              FName := FName + Trim(Copy(AText, 1, nFirst - 1));
+              FName := FName + UnescapeQuoted(Trim(Copy(AText, 1, nFirst - 1)));
             end;
             IdDelete(AText, 1, nFirst);
             bInQuote := False;
@@ -558,22 +647,9 @@ begin
         '\' : {do not localize}
         begin
           {
-            This will only be discovered in a bracketed or quoted section.
+            This will only be discovered in a bracketed section.
             It's an escape character indicating the next character is a literal.
           }
-          if bInQuote then
-          begin
-            // Need to retain the second character
-            if bInAddress then
-            begin
-              FAddress := FAddress + Copy(AText, 1, nFirst - 1);
-              FAddress := FAddress + AText[nFirst + 1];
-            end else
-            begin
-              FName := FName + Copy(AText, 1, nFirst - 1);
-              FName := FName + AText[nFirst + 1];
-            end;
-          end;
           IdDelete(AText, 1, nFirst + 1);
         end;
       end;
@@ -594,10 +670,8 @@ begin
       // Check if in quote before address: <"My Name"@domain.example> is valid
       end else if bInQuote then
       begin
-      // Inside quotes, only the end quote and escape character are special.
-
-        // previously FindFirst. This fixes a bug in From: like: "This is "my" name" <address@domain.com> delivered from DecodeHeader
-        nFirst := LastDelimiter('"\', AText); {do not localize}
+        // The first quote is not always the end quote, ie: "This is "my" name" <address@domain.com> delivered from DecodeHeader
+        nFirst := FindClosingQuote(AText, bAddressInLT);
 
       // Check if after the @ of the address: domain.example>
       end else if bAfterAt then
