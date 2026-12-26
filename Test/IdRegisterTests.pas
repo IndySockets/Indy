@@ -35,6 +35,7 @@ uses
   IdTestFtpServer,
   IdTestHttp,
   IdTestIMAP4,
+  IdTestIMAP4Response,
   IdTestMD5Hash,
   IdTestSHA1Hash,
   IdTestHMACMD5,
