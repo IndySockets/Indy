@@ -44,7 +44,8 @@ uses
   IdTestSMTPServer,
   IdTestHttpServer,
   IdTestTrivialFTP,
-  IdTestVCard;
+  IdTestVCard,
+  IdTestZLibCompressor;
 
 implementation
 
