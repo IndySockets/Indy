@@ -43,6 +43,7 @@ uses
   IdTestMessageCoderMime,
   IdTestSMTPServer,
   IdTestHttpServer,
+  IdTestTelnet,
   IdTestTrivialFTP,
   IdTestVCard;
 
