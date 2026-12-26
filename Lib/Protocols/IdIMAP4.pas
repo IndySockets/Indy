@@ -2256,8 +2256,8 @@ begin
               LStrippedLine := Copy(LStrippedLine, 1, LPos-1);
               //The rest of the reply is on the following line...
               LSplitLine := IOHandler.ReadString(LStrippedLineLength);
-              // At this point LSplitLine should be parsed and the following characters should be escaped... " CR LF.
-              LLine := LLine + LStrippedLine + LSplitLine;
+              // Quote it, so the parsers can tell where it ends.
+              LLine := LLine + LStrippedLine + IMAPQuotedStr(LSplitLine);
               LStrippedLine := IOHandler.ReadLn;  //Cannot thrash LLine, need it later
             until not TextEndsWith(LStrippedLine, '}');
             LLine := LLine + LStrippedLine;
@@ -2298,8 +2298,8 @@ begin
             LStrippedLine := Copy(LStrippedLine, 1, LPos-1);
             //The rest of the reply is on the following line...
             LSplitLine := IOHandler.ReadString(LStrippedLineLength);
-            // At this point LSplitLine should be parsed and the following characters should be escaped... " CR LF.
-            LLine := LLine + LStrippedLine + LSplitLine;
+            // Quote it, so the parsers can tell where it ends.
+            LLine := LLine + LStrippedLine + IMAPQuotedStr(LSplitLine);
             LStrippedLine := IOHandler.ReadLn;  //Cannot thrash LLine, need it later
           until not TextEndsWith(LStrippedLine, '}');
           LLine := LLine + LStrippedLine;
@@ -5804,6 +5804,7 @@ var
   Ln: Integer;
   LInQuotesInsideBrackets: Boolean;
   LInQuotedSpecial: Boolean;
+  LInSection: Boolean;
 begin
   {Break:
     * LIST (\UnMarked \AnotherFlag) "/" "Mailbox name"
@@ -5822,6 +5823,7 @@ begin
     LBracketLevel := 0; {Stop compiler whining}
     LInQuotesInsideBrackets := False;  {Stop compiler whining}
     LInQuotedSpecial := False; {Stop compiler whining}
+    LInSection := False;
     LInPart := 0;   {0 is not in a part, 1 is in a quote-delimited part, 2 is in a bracketted part, 3 is a word}
     APartString := Trim(APartString);
     for Ln := 1 to Length(APartString) do begin
@@ -5864,7 +5866,14 @@ begin
           end;
         end;
       end else if LInPart = 3 then begin
-        if APartString[Ln] = ' ' then begin {Do not Localize}
+        //A section can have spaces in it, like BODY[HEADER.FIELDS (MESSAGE-ID)]
+        if APartString[Ln] = '[' then begin {Do not Localize}
+          LInSection := True;
+        end
+        else if APartString[Ln] = ']' then begin {Do not Localize}
+          LInSection := False;
+        end
+        else if (APartString[Ln] = ' ') and (not LInSection) then begin {Do not Localize}
           LParamater := Copy(APartString, LStartPos, Ln-LStartPos);
           AParams.Add(LParamater);
           LInPart := 0;
@@ -5886,6 +5895,7 @@ begin
         {Start of an entry like 12345}
         LStartPos := Ln;
         LInPart := 3;
+        LInSection := False;
       end;
     end;
     {We could be in an entry when we hit the end of the line...}
@@ -6201,9 +6211,16 @@ begin
       begin
         LStatStr := Trim(Copy(LRespStr,
         LStatPos+Length(IMAP4Commands[cmdStatus]), Length(LRespStr)));
-        AMB.Name := Trim(Fetch(LStatStr, '(', True));   {do not localize}
-        if TextEndsWith(LStatStr, ')') then begin   {do not localize}
-          IdDelete(LStatStr, Length(LStatStr), 1);
+        if TextStartsWith(LStatStr, '"') then begin   {do not localize}
+          ParseIntoBrackettedQuotedAndUnquotedParts(LStatStr, LSlStatus, False);
+          AMB.Name := LSlStatus[0];
+          LStatStr := LSlStatus[LSlStatus.Count-1];
+          LSlStatus.Clear;
+        end else begin
+          AMB.Name := Trim(Fetch(LStatStr, '(', True));   {do not localize}
+          if TextEndsWith(LStatStr, ')') then begin   {do not localize}
+            IdDelete(LStatStr, Length(LStatStr), 1);
+          end;
         end;
         BreakApart(LStatStr, ' ', LSlStatus);       {do not localize}
         // find status data items by name, values are on following line
