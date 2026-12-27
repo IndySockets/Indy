@@ -172,7 +172,9 @@ del /Q ..\Output\hpp\%IndyPlatform%\%IndyConfig%\*.*
 del /Q ..\Output\Bpi\%IndyPlatform%\%IndyConfig%\*.*
 if "%IndyPlatform%" == "Win32" del /Q ..\Output\Obj\%IndyPlatform%\%IndyConfig%\*.*
 del /Q "%BDSCOMMONDIR%\Bpl\*Indy*.bpl"
-del /Q "%BDSCOMMONDIR%\Dcp\*.*"
+del /Q "%BDSCOMMONDIR%\Dcp\Indy*.*"
+del /Q "%BDSCOMMONDIR%\Dcp\dclIndy*.*"
+del /Q "%BDSCOMMONDIR%\Dcp\%IndyPlatform%\Indy*.*"
 del /Q ZLib\i386-Win32-ZLib\*.*
 del /Q ZLib\x86_64-Win64-ZLib\*.*
 del /Q *.*
