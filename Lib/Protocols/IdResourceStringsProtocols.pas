@@ -202,6 +202,7 @@ resourcestring
   RSMsgClientEncodingAttachment = 'Encoding attachment';
   RSMsgClientInvalidEncoding = 'Invalid Encoding. UU only allows Body and Attachments.';
   RSMsgClientInvalidForTransferEncoding = 'Message parts cannot be used in a message which has a ContentTransferEncoding value.';
+  RSMsgClientInvalidParentPart = 'Message part %d cannot be written because its parent part %d is missing or is in the wrong order.';
 
   // NNTP Exceptions
   RSNNTPConnectionRefused = 'Connection explicitly refused by NNTP server.';
