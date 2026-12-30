@@ -193,19 +193,31 @@ implementation
 
 uses
   IdException,
-  IdGlobal, SysUtils;
+  IdGlobal, IdResourceStrings, SysUtils;
 
 procedure TIdZLibCompressorBase.DecompressGZipStream(AInStream, AOutStream : TStream);
+
+  procedure SkipNullTerminatedString;
+  var
+    LChar: TIdBytes; //used as char
+  begin
+    SetLength(LChar, 1);
+    repeat
+      // if the stream ends before the terminator is reached, LChar is not updated,
+      // so check the result to avoid an endless loop on truncated data...
+      if TIdStreamHelper.ReadBytes(AInStream, LChar, 1) <> 1 then begin
+        raise EIdEndOfStream.CreateFmt(RSEndOfStream, [ClassName, AInStream.Position]);
+      end;
+    until LChar[0] = 0;
+  end;
 
   procedure GotoDataStart;
   var
     LFlags: TIdBytes; //used as a byte
     LExtra: TIdBytes; //used as a word
-    LNullFindChar: TIdBytes; //used as char
   begin
     SetLength(LFlags,1);
     SetLength(LExtra,2);
-    SetLength(LNullFindChar,1);
 
     //skip id1,id2,CompressionMethod (id1 should=31, id2=139, CM should=8)
     TIdStreamHelper.Seek(AInStream, 3, soCurrent);
@@ -222,15 +234,11 @@ procedure TIdZLibCompressorBase.DecompressGZipStream(AInStream, AOutStream : TSt
     end;
 
     if (LFlags[0] and $8) = $8 then begin // FNAME
-      repeat
-        TIdStreamHelper.ReadBytes(AInStream, LNullFindChar, 1);
-      until LNullFindChar[0] = 0;
+      SkipNullTerminatedString;
     end;
 
     if (LFlags[0] and $10) = $10 then begin // FCOMMENT
-      repeat
-        TIdStreamHelper.ReadBytes(AInStream, LNullFindChar, 1);
-      until LNullFindChar[0] = 0;
+      SkipNullTerminatedString;
     end;
 
     if (LFlags[0] and $2) = $2 then begin // FHCRC
