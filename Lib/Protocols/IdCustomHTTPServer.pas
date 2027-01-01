@@ -1130,12 +1130,11 @@ var
         LResponseInfo.ResponseText := LResponseText;
       end; 
       LResponseInfo.ContentText := LContentText;
+      LResponseInfo.ContentLength := -1;
       LResponseInfo.CharSet := 'utf-8'; {Do not localize}
       LResponseInfo.CloseConnection := True;
       LResponseInfo.WriteHeader;
-      if Length(LContentText) > 0 then begin
-        LResponseInfo.WriteContent;
-      end;
+      LResponseInfo.WriteContent;
       Exit;
     end;
 
@@ -1147,10 +1146,12 @@ var
 
     // MUST report a 400 (Bad Request) error if an HTTP/1.1
     // request does not include a 'Host' header
-    S := LRequestInfo.RawHeaders.Values['Host'];
-    if Length(S) = 0 then begin
+    S := LRequestInfo.RawHeaders.Values['Host']; {Do not localize}
+    Result := Length(S) > 0;
+    if not Result then begin
       LResponseInfo.ResponseNo := 400;
       LResponseInfo.CloseConnection := True;
+      LResponseInfo.ContentLength := 0;
       LResponseInfo.WriteHeader;
       Exit;
     end;
@@ -1172,6 +1173,7 @@ var
     if not Result then begin
       LResponseInfo.ResponseNo := 417;
       LResponseInfo.CloseConnection := True;
+      LResponseInfo.ContentLength := 0;
       LResponseInfo.WriteHeader;
       Exit;
     end;
@@ -1204,6 +1206,7 @@ var
       if IndyPos('chunked', LowerCase(LRequestInfo.TransferEncoding)) = 0 then begin {do not localize}
         LResponseInfo.ResponseNo := 400; // bad request
         LResponseInfo.CloseConnection := True;
+        LResponseInfo.ContentLength := 0;
         LResponseInfo.WriteHeader;
         Exit;
       end;
@@ -1225,6 +1228,7 @@ var
         if Size < 0 then begin
           LResponseInfo.ResponseNo := 400; // bad request
           LResponseInfo.CloseConnection := True;
+          LResponseInfo.ContentLength := 0;
           LResponseInfo.WriteHeader;
           Exit;
         end;
@@ -1271,6 +1275,7 @@ var
       if not LIOHandler.InputBufferIsEmpty then begin
         LResponseInfo.ResponseNo := 411; // length required
         LResponseInfo.CloseConnection := True;
+        LResponseInfo.ContentLength := 0;
         LResponseInfo.WriteHeader;
         Exit;
       end;
