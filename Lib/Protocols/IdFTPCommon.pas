@@ -1807,7 +1807,12 @@ var
 begin
   DecodeDate(Now, LYear, LMonth, LDay);
   Result := LYear;
-  if TryEncodeDate(LYear, AMonth, ADay, DT) and (DT > Trunc(Now + 1)) then begin
+  // the server may be in a timezone that is ahead of ours, so a date can be 1 day
+  // in the future.  On December 31, that day is in the next year...
+  if (LMonth = 12) and (LDay = 31) and (AMonth = 1) and (ADay = 1) then begin
+    Result := LYear + 1;
+  end
+  else if TryEncodeDate(LYear, AMonth, ADay, DT) and (DT > Trunc(Now + 1)) then begin
     Result := LYear - 1;
   end;
 end;
